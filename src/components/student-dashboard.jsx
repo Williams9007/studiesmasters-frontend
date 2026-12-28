@@ -88,6 +88,7 @@ export function StudentDashboard() {
   const [notifications, setNotifications] = useState([]);
   const [timetable, setTimetable] = useState(null); // null = loading, [] = no classes this week
   const [syncingMoodle, setSyncingMoodle] = useState(false);
+  const [openingMoodle, setOpeningMoodle] = useState(false);
 
   const [moodleSyncMsg, setMoodleSyncMsg] = useState("");
   // Guards the AUTOMATIC Moodle push: the dashboard load and every timetable
@@ -378,14 +379,20 @@ export function StudentDashboard() {
 
   // SSO: request a signed, short-lived Moodle URL from the backend, then open it.
   const openMoodleClass = async (courseId) => {
+    setOpeningMoodle(true);
     try {
       const { data } = await apiClient.get("/moodle/sso", {
         params: courseId ? { course: courseId } : {},
       });
-      if (data.url) window.open(data.url, "_blank", "noopener,noreferrer");
+      if (!data.url) throw new Error("Moodle did not return a sign-in link.");
+      // Navigate directly instead of opening a blank tab. Embedded/sandboxed
+      // browsers can block script execution in about:blank popup documents.
+      window.location.assign(data.url);
     } catch (err) {
       console.error("Failed to open Moodle class:", err);
-      window.open(MOODLE_PORTAL_URL, "_blank", "noopener,noreferrer");
+      window.location.assign(MOODLE_PORTAL_URL);
+    } finally {
+      setOpeningMoodle(false);
     }
   };
 
@@ -431,7 +438,7 @@ export function StudentDashboard() {
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100"><GraduationCap size={15} /> {studentData.curriculum || "StudiesMasters"} learner</span>
             <h2 className="mt-3 text-2xl font-bold tracking-tight sm:mt-4 sm:text-4xl">Hi, {studentData.fullName?.split(" ")[0] || "Student"}! Ready to learn?</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:mt-3 sm:text-base">Pick one simple thing to do next. Your classes and messages are waiting for you.</p>
-            <Button onClick={() => openMoodleClass()} className="mt-5 h-12 w-full rounded-xl bg-yellow-400 px-5 text-base font-bold text-slate-900 hover:bg-yellow-300 sm:mt-6 sm:w-auto"><PlayCircle size={19} /> Start a class <ChevronRight size={17} /></Button>
+            <Button onClick={() => openMoodleClass()} disabled={openingMoodle} aria-busy={openingMoodle} className="mt-5 h-12 w-full rounded-xl bg-yellow-400 px-5 text-base font-bold text-slate-900 hover:bg-yellow-300 disabled:cursor-wait disabled:opacity-75 sm:mt-6 sm:w-auto"><PlayCircle size={19} /> {openingMoodle ? "Connecting to Moodle…" : "Connect to Moodle"} <ChevronRight size={17} /></Button>
           </div>
           <div className="dashboard-orb dashboard-orb-one" aria-hidden="true" /><div className="dashboard-orb dashboard-orb-two" aria-hidden="true" /><div className="dashboard-grid" aria-hidden="true" />
         </section>
