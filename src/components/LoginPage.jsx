@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Turnstile } from "@marsidev/react-turnstile";
 import {
@@ -31,6 +31,15 @@ export default function LoginPage() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileError, setTurnstileError] = useState("");
   const turnstileRef = useRef(null);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(false);
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const updateLayout = () => setIsDesktopLayout(desktopQuery.matches);
+    updateLayout();
+    desktopQuery.addEventListener("change", updateLayout);
+    return () => desktopQuery.removeEventListener("change", updateLayout);
+  }, []);
 
   const resetTurnstile = () => {
     setTurnstileToken("");
@@ -177,7 +186,7 @@ export default function LoginPage() {
 
                 {/* Cloudflare Turnstile CAPTCHA */}
                 <div className="pt-1">
-                  <Turnstile
+                  {!isDesktopLayout && <Turnstile
                       ref={turnstileRef}
                       siteKey={TURNSTILE_SITE_KEY}
                       onSuccess={(token) => {
@@ -198,7 +207,7 @@ export default function LoginPage() {
                         setTurnstileError("CAPTCHA expired. Please verify again.");
                       }}
                       options={{ action: "login", theme: "light", size: "flexible" }}
-                    />
+                    />}
                   {turnstileError && (
                     <p className="mt-2 text-center text-sm text-red-600" role="alert">
                       {turnstileError}
@@ -313,7 +322,7 @@ export default function LoginPage() {
 
                 {/* Cloudflare Turnstile CAPTCHA */}
                 <div className="pt-2">
-                  <Turnstile
+                  {isDesktopLayout && <Turnstile
                       ref={turnstileRef}
                       siteKey={TURNSTILE_SITE_KEY}
                       onSuccess={(token) => {
@@ -334,7 +343,7 @@ export default function LoginPage() {
                         setTurnstileError("CAPTCHA expired. Please verify again.");
                       }}
                       options={{ action: "login", theme: "light", size: "flexible" }}
-                    />
+                    />}
                   {turnstileError && (
                     <p className="mt-2 text-center text-sm text-red-600" role="alert">
                       {turnstileError}
